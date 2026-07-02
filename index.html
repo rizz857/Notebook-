@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Finance</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+    <link class="apple-touch-icon" href="icon-192.png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+        if (localStorage.getItem('theme') === 'light' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: light)').matches)) {
+            document.documentElement.classList.remove('dark');
+        } else {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+    <style>
+        .nav-btn.active {
+            color: #34d399; 
+            border-bottom: 2px solid #34d399;
+        }
+        .nav-mobile-active {
+            color: #34d399 !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-200 font-sans antialiased min-h-screen pb-24 md:pb-0 transition-colors duration-200">
+
+    <header class="bg-white border-b border-slate-200 dark:bg-slate-800 dark:border-slate-700/50 sticky top-0 z-50 transition-colors duration-200">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-wallet text-emerald-500 dark:text-emerald-400 text-xl"></i>
+                <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-500 to-cyan-500 dark:from-emerald-400 dark:to-cyan-400">Monthly finances </h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <nav class="hidden md:flex gap-6 mr-2">
+                    <button id="btn-dashboard" onclick="switchTab('dashboard')" class="nav-btn active font-semibold pb-1 hover:text-emerald-500 transition">Dashboard</button>
+                    <button id="btn-calculator" onclick="switchTab('calculator')" class="nav-btn font-semibold pb-1 hover:text-emerald-500 transition">Calculator</button>
+                    <button id="btn-calendar" onclick="switchTab('calendar')" class="nav-btn font-semibold pb-1 hover:text-emerald-500 transition">Calendar</button>
+                </nav>
+                
+                <button id="btnInstallPWA" class="hidden bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-3 py-2 rounded-xl text-xs transition shadow-sm flex items-center gap-1.5 animate-bounce">
+                    <i class="fa-solid fa-download"></i> <span>Install App</span>
+                </button>
+
+                <button onclick="toggleTheme()" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 p-2.5 rounded-xl transition shadow-sm border border-slate-200 dark:border-slate-600">
+                    <i id="theme-icon" class="fa-solid fa-sun"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-6">
+        
+        <section id="tab-dashboard" class="tab-content space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700/50 flex justify-between items-center shadow-sm">
+                    <div><p class="text-sm text-slate-500 dark:text-slate-400 font-medium">Pemasukan (Income)</p><p id="txtIncome" class="text-xl font-bold mt-1">Rp 0</p></div>
+                    <div class="bg-emerald-500/10 p-3 rounded-xl text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-arrow-down text-xl"></i></div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700/50 flex justify-between items-center shadow-sm">
+                    <div><p class="text-sm text-slate-500 dark:text-slate-400 font-medium">Pengeluaran (Expense)</p><p id="txtExpense" class="text-xl font-bold mt-1">Rp 0</p></div>
+                    <div class="bg-rose-500/10 p-3 rounded-xl text-rose-600 dark:text-rose-500"><i class="fa-solid fa-arrow-up text-xl"></i></div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700/50 flex justify-between items-center shadow-sm">
+                    <div><p class="text-sm text-slate-500 dark:text-slate-400 font-medium">Saldo Bersih (Net Balance)</p><p id="txtBalance" class="text-xl font-bold mt-1">Rp 0</p></div>
+                    <div id="balanceIcon" class="bg-slate-100 dark:bg-slate-700 p-3 rounded-xl text-slate-600 dark:text-slate-300"><i class="fa-solid fa-wallet text-xl"></i></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-1 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700/50 shadow-sm">
+                    <h3 class="font-bold mb-4 text-slate-700 dark:text-slate-300">Add Transaction</h3>
+                    <form id="txForm" onsubmit="handleTransaction(event)" class="space-y-4">
+                        <input type="date" id="txDate" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-200">
+                        <select id="txType" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-200">
+                            <option value="expense">Pengeluaran </option>
+                            <option value="income">Pemasukan </option>
+                        </select>
+                        <input type="number" id="txAmount" placeholder="Amount (Nominal Rp)" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-200">
+                        <input type="text" id="txDesc" placeholder="Description (Keterangan)" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-sm text-slate-800 dark:text-slate-200">
+                        <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-900 font-bold py-2.5 rounded-lg text-sm shadow-md transition">Save Data</button>
+                    </form>
+                </div>
+                <div class="lg:col-span-2 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700/50 shadow-sm">
+                    <h3 class="font-bold mb-4 text-slate-700 dark:text-slate-300">Annual Chart</h3>
+                    <div class="w-full h-[250px] lg:h-[300px]"><canvas id="financeChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700/50 shadow-sm overflow-hidden">
+                <div class="p-4 md:p-5 border-b border-slate-200 dark:border-slate-700/50 flex justify-between items-center bg-slate-50 dark:bg-slate-800/80">
+                    <h4 class="font-bold text-slate-700 dark:text-slate-300 text-sm md:text-base">Transaction History</h4>
+                    <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-xs md:text-sm font-bold transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-excel"></i> <span>Export Excel</span>
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs md:text-sm min-w-[500px]">
+                        <thead>
+                            <tr class="bg-slate-100 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/50">
+                                <th class="p-4 font-semibold text-center">Date</th>
+                                <th class="p-4 font-semibold">Description</th>
+                                <th class="p-4 font-semibold">Type</th>
+                                <th class="p-4 font-semibold text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="txHistory" class="divide-y divide-slate-100 dark:divide-slate-700/30"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-calculator" class="tab-content hidden space-y-6 flex flex-col items-center">
+            <div class="w-full max-w-md bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-200 dark:border-slate-700/50 shadow-2xl">
+                <h3 class="text-center font-bold mb-6 text-slate-700 dark:text-slate-300 text-xl flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-calculator text-emerald-500"></i></h3>
+                <input type="text" id="calcDisplay" readonly class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl p-5 text-right text-3xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none mb-6 shadow-inner" placeholder="0">
+                
+                <div class="grid grid-cols-4 gap-3">
+                    <button onclick="clearCalc()" class="bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white font-bold p-4 rounded-2xl transition text-xl shadow-sm">C</button>
+                    <button onclick="pressCalc('/')" class="bg-slate-100 dark:bg-slate-700 hover:bg-emerald-500 hover:text-white text-slate-700 dark:text-slate-200 font-bold p-4 rounded-2xl transition text-xl shadow-sm">/</button>
+                    <button onclick="pressCalc('x')" class="bg-slate-100 dark:bg-slate-700 hover:bg-emerald-500 hover:text-white text-slate-700 dark:text-slate-200 font-bold p-4 rounded-2xl transition text-xl shadow-sm">x</button>
+                    <button onclick="pressCalc('-')" class="bg-slate-100 dark:bg-slate-700 hover:bg-emerald-500 hover:text-white text-slate-700 dark:text-slate-200 font-bold p-4 rounded-2xl transition text-xl shadow-sm">-</button>
+                    
+                    <button onclick="pressCalc('7')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold p-4 rounded-2xl transition text-xl shadow-sm">7</button>
+                    <button onclick="pressCalc('8')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold p-4 rounded-2xl transition text-xl shadow-sm">8</button>
+                    <button onclick="pressCalc('9')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold p-4 rounded-2xl transition text-xl shadow-sm">9</button>
+                    <button onclick="pressCalc('+')" class="bg-slate-100 dark:bg-slate-700 hover:bg-emerald-500 hover:text-white text-slate-700 dark:text-slate-200 font-bold p-4 rounded-2xl transition text-xl shadow-sm">+</button>
+                    
+                    <button onclick="pressCalc('4')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold p-4 rounded-2xl transition text-xl shadow-sm">4</button>
+                    <button onclick="pressCalc('5')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold p-4 rounded-2xl transition text-xl shadow-sm">5</button>
+                    <button onclick="pressCalc('6')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold p-4 rounded-2xl transition text-xl shadow-sm">6</button>
+                    <button onclick="calculateResult()" class="grid row-span-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold p-4 rounded-2xl transition text-3xl shadow-lg shadow-emerald-500/30">=</button>
+                    
+                    <button onclick="pressCalc('1')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold p-4 rounded-2xl transition text-xl shadow-sm">1</button>
+                    <button onclick="pressCalc('2')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold p-4 rounded-2xl transition text-xl shadow-sm">2</button>
+                    <button onclick="pressCalc('3')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold p-4 rounded-2xl transition text-xl shadow-sm">3</button>
+                    
+                    <button onclick="pressCalc('0')" class="grid col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold p-4 rounded-2xl transition text-xl shadow-sm">0</button>
+                    <button onclick="pressCalc('.')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold p-4 rounded-2xl transition text-xl shadow-sm">.</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-calendar" class="tab-content hidden">
+            <div class="bg-white dark:bg-slate-800 p-4 md:p-6 rounded-2xl border border-slate-200 dark:border-slate-700/50 shadow-sm max-w-4xl mx-auto transition">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="changeMonth(-1)" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 p-3 rounded-xl transition"><i class="fa-solid fa-chevron-left"></i></button>
+                    <h2 id="calendarMonth" class="text-xl font-bold text-emerald-600 dark:text-emerald-400">Bulan Tahun</h2>
+                    <button onclick="changeMonth(1)" class="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 p-3 rounded-xl transition"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+                <div class="grid grid-cols-7 gap-1 text-center font-bold text-xs md:text-sm mb-2">
+                    <div class="text-rose-500 py-2">Sun</div><div class="py-2 text-slate-500">Mon</div><div class="py-2 text-slate-500">Tue</div><div class="py-2 text-slate-500">Wed</div><div class="py-2 text-slate-500">Thu</div><div class="py-2 text-slate-500">Fri</div><div class="py-2 text-slate-500">Sat</div>
+                </div>
+                <div id="calendarGrid" class="grid grid-cols-7 gap-1 md:gap-2"></div>
+            </div>
+        </section>
+    </main>
+
+    <nav class="md:hidden fixed bottom-0 w-full bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700/50 flex justify-around items-center p-3 z-[60] shadow-2xl transition-colors duration-200">
+        <button onclick="switchTab('dashboard')" id="btn-dashboard-mobile" class="flex flex-col items-center gap-1 text-slate-400 transition-all nav-mobile-active">
+            <i class="fa-solid fa-chart-pie text-xl"></i>
+            <span class="text-[10px] font-bold">Dashboard</span>
+        </button>
+        <button onclick="switchTab('calculator')" id="btn-calculator-mobile" class="flex flex-col items-center gap-1 text-slate-400 transition-all">
+            <i class="fa-solid fa-calculator text-xl"></i>
+            <span class="text-[10px] font-bold">Calculator</span>
+        </button>
+        <button onclick="switchTab('calendar')" id="btn-calendar-mobile" class="flex flex-col items-center gap-1 text-slate-400 transition-all">
+            <i class="fa-regular fa-calendar-days text-xl"></i>
+            <span class="text-[10px] font-bold">Calendar</span>
+        </button>
+    </nav>
+
+    <script src="js/github-db.js"></script>
+    <script src="js/calendar.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+
+    <script>
+        // 1. REGISTRASI SERVICE WORKER
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('Service Worker terdaftar mase!'))
+                .catch(err => console.log('Gagal daftar SW:', err));
+            });
+        }
+
+        // 2. LOGIKA TOMBOL INSTALL LANGSUNG (Akan Otomatis Muncul Jika Memenuhi Syarat)
+        let deferredPrompt;
+        const btnInstallPWA = document.getElementById('btnInstallPWA');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            if (btnInstallPWA) {
+                btnInstallPWA.classList.remove('hidden');
+            }
+        });
+
+        if (btnInstallPWA) {
+            btnInstallPWA.addEventListener('click', async () => {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log(`User memilih: ${outcome}`);
+                deferredPrompt = null;
+                btnInstallPWA.classList.add('hidden');
+            });
+        }
+
+        window.addEventListener('appinstalled', (event) => {
+            console.log('Aplikasi Berhasil di install');
+            if (btnInstallPWA) {
+                btnInstallPWA.classList.add('hidden');
+            }
+            deferredPrompt = null;
+        });
+
+        // 3. LOGIKA BASE UI (Tema & Kalkulator)
+        function toggleTheme() {
+            const html = document.documentElement;
+            const themeBtnIcon = document.getElementById('theme-icon');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+                themeBtnIcon.className = 'fa-solid fa-moon';
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+                themeBtnIcon.className = 'fa-solid fa-sun';
+            }
+        }
+
+        const calcDisplay = document.getElementById('calcDisplay');
+        function pressCalc(value) {
+            if(calcDisplay.value === '0') calcDisplay.value = '';
+            calcDisplay.value += value;
+        }
+        function clearCalc() {
+            calcDisplay.value = '';
+        }
+        function calculateResult() {
+            try {
+                if (calcDisplay.value) {
+                    let mathExpression = calcDisplay.value.replaceAll('x', '*');
+                    calcDisplay.value = eval(mathExpression);
+                }
+            } catch (error) {
+                calcDisplay.value = 'Error mase 🗿';
+                setTimeout(() => clearCalc(), 1500);
+            }
+        }
+    </script>
+</body>
+</html>

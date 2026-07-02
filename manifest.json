@@ -1,0 +1,23 @@
+{
+  "short_name": "RyuZen Monthly Finances",
+  "name": "Ryu Cash - Personal Finance",
+  "icons": [
+    {
+      "src": "https://imgdrop.web.id/SKsVP.jpg",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "https://imgdrop.web.id/SKsVP.jpg",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ],
+  "start_url": "./index.html",
+  "background_color": "#0f172a",
+  "theme_color": "#10b981",
+  "display": "standalone",
+  "orientation": "portrait"
+}
