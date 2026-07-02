@@ -1,7 +1,7 @@
 class GitHubDB {
     constructor() {
         // TARUH API KEY & DATA REPO LU LANGSUNG DI SINI :v
-        this.token = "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"; // <--- Ganti dengan Personal Access Token GitHub kamu
+        this.token = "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"; // <--- Ganti dengan Personal Access Token GitHub kamu
         this.repo = "rizz857/note";             // <--- Ganti dengan username/nama-repo kamu
         this.filename = 'db.json';
     }
