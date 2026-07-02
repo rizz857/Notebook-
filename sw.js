@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rya-v2';
+const CACHE_NAME = 'sdffga-v2';
 const urlsToCache = [
   './',
   './index.html',
